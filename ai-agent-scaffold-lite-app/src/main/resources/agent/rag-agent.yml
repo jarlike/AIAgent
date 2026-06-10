@@ -1,0 +1,43 @@
+ai:
+  agent:
+    config:
+      tables:
+        ragAgent:
+          app-name: ragAgent
+          agent:
+            agent-id: 100004
+            agent-name: 知识库智能体
+            agent-desc: 内置 RAG 检索的智能体，回答前会先在知识库中检索相关文档
+          module:
+            ai-api:
+              base-url: http://localhost:8080
+              api-key: sk-f6c21c55f1f6010912cf6311ee2fad128216dfeec1185d89d9a9b1f0cebafeb4
+              completions-path: v1/chat/completions
+              embeddings-path: v1/embeddings
+            chat-model:
+              model: gpt-5.5
+              tool-mcp-list:
+                - local:
+                    name: workspaceToolCallbackProvider
+              tool-knowledge-list:
+                - name: handbook
+                  store-type: simple
+                  store-path: data/vector-store-handbook.json
+                  embedding-model: text-embedding-3-small
+                  chunk-size: 1000
+                  chunk-overlap: 200
+                  top-k: 4
+                  sources:
+                    - type: directory
+                      path: docs/knowledge
+            agents:
+              - name: KnowledgeAgent
+                description: 基于企业内部知识库回答用户问题。
+                instruction: |
+                  你是公司内部知识助手。每次回答用户问题前，**必须** 先调用 `kb_search` 工具检索相关资料，再基于命中内容作答。
+                  - 若 `kb_search` 返回的 content 为空，直接告诉用户知识库未覆盖该问题，不要凭空编造。
+                  - 回答末尾用「资料来源：xxx」附上 source 字段。
+            runner:
+              agent-name: KnowledgeAgent
+              plugin-name-list:
+                - myLogPlugin
